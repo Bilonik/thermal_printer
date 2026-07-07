@@ -242,8 +242,15 @@ class BluetoothPrinterConnector implements PrinterConnector<BluetoothPrinterInpu
         Map<String, Object> args = Map();
         args['bytes'] = bytes;
         args['length'] = bytes.length;
-        iosChannel.invokeMethod('writeData', args);
-        return Future.value(true);
+        // Await the native write so a real failure propagates instead of being
+        // swallowed. The old `invokeMethod(...); return Future.value(true);`
+        // reported success before the call even ran, so a write that failed or
+        // never happened (e.g. the write characteristic not being ready) still
+        // looked OK and the job was marked as printed. Native returns nil on
+        // success -> anything that isn't an explicit `false` is success; a
+        // native FlutterError throws and is caught below as a failure.
+        final result = await iosChannel.invokeMethod('writeData', args);
+        return result != false;
       } else {
         return false;
       }

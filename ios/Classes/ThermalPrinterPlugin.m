@@ -115,8 +115,13 @@
            // Guard: Check if characteristic exists before writing
            if (Manager.bleConnecter != nil && Manager.bleConnecter.transparentDataWriteChar == nil) {
                NSLog(@"[ThermalPrinterPlugin] ERROR: Cannot write - transparentDataWriteChar is nil. Characteristics may not be discovered yet.");
-               result(nil);
-               return; // Prevent crash by returning early
+               // Surface this as a failure (not a silent nil = success) so the
+               // Dart layer does not report the job as printed when nothing was
+               // written. Prevents crash by returning early either way.
+               result([FlutterError errorWithCode:@"write_unavailable"
+                                           message:@"BLE write characteristic not ready"
+                                           details:nil]);
+               return;
            }
          
            [Manager write:data2];
